@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fidelidade Digital — Restaurante (10 Refeições = 1 Grátis)</title>
+  <style>
+    :root { --primary: #8c1d18; --gold: #e09f3e; --bg: #f8f5f2; --card: #ffffff; --text: #221c1a; --ok: #1b8a4c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+    header { background: linear-gradient(135deg, #8c1d18, #b52a24); color: #fff; padding: 24px 20px; text-align: center; border-radius: 0 0 24px 24px; box-shadow: 0 6px 20px rgba(140,29,24,.22); }
+    header h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    header p { font-size: .9rem; opacity: .9; }
+    .wrap { padding: 18px 16px; }
+    .box { background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.06); margin-bottom: 16px; }
+    .box h2 { font-size: 1.05rem; color: var(--primary); margin-bottom: 12px; }
+    input { width: 100%; padding: 12px 14px; border: 1.5px solid #e2d9d2; border-radius: 12px; font-size: 1rem; margin-bottom: 10px; outline: none; }
+    input:focus { border-color: var(--primary); }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: .15s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-ok { background: var(--ok); color: #fff; margin-top: 8px; }
+    .btn-wpp { background: #25d366; color: #fff; margin-top: 8px; text-decoration: none; display: block; text-align: center; }
+    .client-card { border: 1.5px solid #efe7e1; border-radius: 16px; padding: 16px; margin-bottom: 12px; background: #fffdfb; }
+    .client-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .client-name { font-weight: 800; font-size: 1.08rem; }
+    .client-phone { font-size: .85rem; color: #6e5f59; }
+    .badge { background: #fff3d6; color: #9c6500; padding: 4px 10px; border-radius: 99px; font-weight: 800; font-size: .88rem; }
+    .badge.ready { background: #d6f5e3; color: #0f6b36; }
+    .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+    .stamp { aspect-ratio: 1; border-radius: 12px; border: 2px dashed #d8cbc2; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: #c7b8ad; }
+    .stamp.filled { background: #fff4df; border: 2px solid var(--gold); color: var(--primary); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-sm { padding: 10px; font-size: .9rem; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍽️ Fidelidade Digital — Restaurante</h1>
+    <p>10 Refeições = 1 Refeição Grátis • Sem papelzinho!</p>
+  </header>
+
+  <div class="wrap">
+    <div class="box">
+      <h2>➕ Novo Cliente / Buscar</h2>
+      <input id="search" placeholder="Buscar por nome ou WhatsApp..." oninput="render()" />
+      <details>
+        <summary style="cursor:pointer; color:#8c1d18; font-weight:700; margin-bottom:10px;">Cadastrar novo cliente</summary>
+        <input id="newName" placeholder="Nome do cliente (ex: João Silva)" />
+        <input id="newPhone" placeholder="WhatsApp com DDD (ex: 42999998888)" />
+        <button class="btn btn-primary" onclick="addClient()">Salvar Cliente</button>
+      </details>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const KEY = "fidelidade_restaurante_v1";
+    const defaultData = [
+      { id: 1, name: "Carlos Eduardo", phone: "42999112233", count: 8, redeemed: 1 },
+      { id: 2, name: "Mariana Souza", phone: "42998445566", count: 10, redeemed: 0 },
+    ];
+    let clients = JSON.parse(localStorage.getItem(KEY) || "null") || defaultData;
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(clients)); render(); }
+
+    function addClient() {
+      const name = document.getElementById("newName").value.trim();
+      const phone = document.getElementById("newPhone").value.replace(/\D/g, "");
+      if (!name || !phone) return alert("Preencha nome e WhatsApp!");
+      clients.unshift({ id: Date.now(), name, phone, count: 1, redeemed: 0 });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPhone").value = "";
+      save();
+    }
+
+    function addPoint(id) {
+      const c = clients.find(x => x.id === id);
+      if (c && c.count < 10) { c.count++; save(); }
+    }
+
+    function redeem(id) {
+      const c = clients.find(x => x.id === id);
+      if (c && c.count >= 10) {
+        c.count = 0;
+        c.redeemed++;
+        alert(`🎉 Refeição grátis de ${c.name} resgatada com sucesso!`);
+        save();
+      }
+    }
+
+    function wppLink(c) {
+      const falta = 10 - c.count;
+      const msg = falta === 0
+        ? `Olá ${c.name}! 🎉 Você completou 10/10 refeições no nosso Cartão Fidelidade! Sua próxima refeição é GRÁTIS! 🍽️`
+        : `Olá ${c.name}! 🍽️ Refeição registrada! Você já está com ${c.count}/10 no Cartão Fidelidade — faltam só ${falta} pra ganhar 1 refeição grátis!`;
+      return `https://wa.me/55${c.phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.toLowerCase();
+      const filtered = clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+      const el = document.getElementById("list");
+      el.innerHTML = filtered.map(c => {
+        const ready = c.count >= 10;
+        let stamps = "";
+        for (let i = 1; i <= 10; i++) {
+          stamps += `<div class="stamp ${i <= c.count ? "filled" : ""}">${i <= c.count ? "🍽️" : i}</div>`;
+        }
+        return `
+          <div class="client-card">
+            <div class="client-top">
+              <div>
+                <div class="client-name">${c.name}</div>
+                <div class="client-phone">📱 ${c.phone} • Bônus já ganhos: ${c.redeemed}</div>
+              </div>
+              <span class="badge ${ready ? "ready" : ""}">${ready ? "🎉 GRÁTIS!" : c.count + "/10"}</span>
+            </div>
+            <div class="stamps">${stamps}</div>
+            <div class="actions">
+              ${ready
+                ? `<button class="btn-sm btn-ok" onclick="redeem(${c.id})">🎉 Resgatar Grátis</button>
+                   <a class="btn-sm btn-wpp" style="margin:0;line-height:1.2" href="${wppLink(c)}" target="_blank">📲 Avisar no WhatsApp</a>`
+                : `<button class="btn-sm btn-primary" onclick="addPoint(${c.id})">+1 Refeição</button>
+                   <a class="btn-sm btn-wpp" style="margin:0;line-height:1.2" href="${wppLink(c)}" target="_blank">Avisar no WhatsApp</a>`
+              }
+            </div>
+          </div>`;
+      }).join("");
+    }
+    render();
+  </script>
+</body>
+</html>

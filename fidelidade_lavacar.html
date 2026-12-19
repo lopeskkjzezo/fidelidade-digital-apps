@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fidelidade Digital — Lava Car (10 Lavagens = 1 Grátis)</title>
+  <style>
+    :root { --primary: #0b2545; --cyan: #00a8e8; --bg: #f0f4f8; --card: #ffffff; --text: #132238; --ok: #16a34a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+    header { background: linear-gradient(135deg, #0b2545, #134074); color: #fff; padding: 24px 20px; text-align: center; border-radius: 0 0 24px 24px; box-shadow: 0 6px 20px rgba(11,37,69,.25); }
+    header h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    header p { font-size: .9rem; opacity: .9; }
+    .wrap { padding: 18px 16px; }
+    .box { background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.06); margin-bottom: 16px; }
+    .box h2 { font-size: 1.05rem; color: var(--primary); margin-bottom: 12px; }
+    input { width: 100%; padding: 12px 14px; border: 1.5px solid #d5e0ec; border-radius: 12px; font-size: 1rem; margin-bottom: 10px; outline: none; }
+    input:focus { border-color: var(--cyan); }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-wpp { background: #25d366; color: #fff; text-decoration: none; display: block; text-align: center; }
+    .client-card { border: 1.5px solid #dce6f2; border-radius: 16px; padding: 16px; margin-bottom: 12px; background: #fff; }
+    .client-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .client-name { font-weight: 800; font-size: 1.08rem; }
+    .plate { display: inline-block; background: #e8f1fb; color: var(--primary); font-weight: 800; padding: 2px 8px; border-radius: 6px; font-size: .82rem; margin-right: 6px; letter-spacing: 1px; }
+    .client-phone { font-size: .85rem; color: #546982; margin-top: 3px; }
+    .badge { background: #e0f4ff; color: #006b99; padding: 4px 10px; border-radius: 99px; font-weight: 800; font-size: .88rem; }
+    .badge.ready { background: #dcfce7; color: #15803d; }
+    .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+    .stamp { aspect-ratio: 1; border-radius: 12px; border: 2px dashed #c7d6e6; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: #9db2c8; }
+    .stamp.filled { background: #e6f7ff; border: 2px solid var(--cyan); color: var(--primary); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-sm { padding: 10px; font-size: .9rem; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚗✨ Fidelidade Digital — Lava Car</h1>
+    <p>10 Lavagens = 1 Lavagem Grátis • Controle por Placa!</p>
+  </header>
+
+  <div class="wrap">
+    <div class="box">
+      <h2>🔎 Buscar por Placa, Nome ou WhatsApp</h2>
+      <input id="search" placeholder="Ex: ABC-1D23, Rafael ou 4299..." oninput="render()" />
+      <details>
+        <summary style="cursor:pointer; color:#0b2545; font-weight:700; margin-bottom:10px;">+ Cadastrar novo cliente / carro</summary>
+        <input id="newName" placeholder="Nome do cliente (ex: Rafael Lima)" />
+        <input id="newPlate" placeholder="Placa e carro (ex: ABC-1D23 • Civic)" />
+        <input id="newPhone" placeholder="WhatsApp com DDD (ex: 42999998888)" />
+        <button class="btn btn-primary" onclick="addClient()">Salvar Cliente</button>
+      </details>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const KEY = "fidelidade_lavacar_v1";
+    const defaultData = [
+      { id: 1, name: "Rafael Mendes", plate: "RHA-4B21 • Onix", phone: "42999223344", count: 7, redeemed: 1 },
+      { id: 2, name: "Fernanda Costa", plate: "BCX-9E10 • Corolla", phone: "42998556677", count: 10, redeemed: 0 },
+    ];
+    let clients = JSON.parse(localStorage.getItem(KEY) || "null") || defaultData;
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(clients)); render(); }
+
+    function addClient() {
+      const name = document.getElementById("newName").value.trim();
+      const plate = document.getElementById("newPlate").value.trim().toUpperCase();
+      const phone = document.getElementById("newPhone").value.replace(/\D/g, "");
+      if (!name || !plate || !phone) return alert("Preencha nome, placa e WhatsApp!");
+      clients.unshift({ id: Date.now(), name, plate, phone, count: 1, redeemed: 0 });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPlate").value = "";
+      document.getElementById("newPhone").value = "";
+      save();
+    }
+
+    function addPoint(id) {
+      const c = clients.find(x => x.id === id);
+      if (c && c.count < 10) { c.count++; save(); }
+    }
+
+    function redeem(id) {
+      const c = clients.find(x => x.id === id);
+      if (c && c.count >= 10) {
+        c.count = 0;
+        c.redeemed++;
+        alert(`🎉 Lavagem grátis de ${c.name} (${c.plate}) resgatada!`);
+        save();
+      }
+    }
+
+    function wppLink(c) {
+      const falta = 10 - c.count;
+      const msg = falta === 0
+        ? `Olá ${c.name}! 🎉 Você completou 10/10 lavagens (${c.plate})! Sua próxima lavagem é GRÁTIS! 🚗✨`
+        : `Olá ${c.name}! 🚗✨ Lavagem registrada (${c.plate})! Você está com ${c.count}/10 — faltam só ${falta} pra ganhar 1 lavagem grátis!`;
+      return `https://wa.me/55${c.phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.toLowerCase();
+      const filtered = clients.filter(c =>
+        c.name.toLowerCase().includes(q) || c.plate.toLowerCase().includes(q) || c.phone.includes(q)
+      );
+      const el = document.getElementById("list");
+      el.innerHTML = filtered.map(c => {
+        const ready = c.count >= 10;
+        let stamps = "";
+        for (let i = 1; i <= 10; i++) {
+          stamps += `<div class="stamp ${i <= c.count ? "filled" : ""}">${i <= c.count ? "🚗" : i}</div>`;
+        }
+        return `
+          <div class="client-card">
+            <div class="client-top">
+              <div>
+                <div class="client-name">${c.name}</div>
+                <div class="client-phone"><span class="plate">${c.plate}</span> 📱 ${c.phone}</div>
+              </div>
+              <span class="badge ${ready ? "ready" : ""}">${ready ? "🎉 GRÁTIS!" : c.count + "/10"}</span>
+            </div>
+            <div class="stamps">${stamps}</div>
+            <div class="actions">
+              ${ready
+                ? `<button class="btn-sm btn-ok" onclick="redeem(${c.id})">🎉 Resgatar Grátis</button>
+                   <a class="btn-sm btn-wpp" style="margin:0;line-height:1.2" href="${wppLink(c)}" target="_blank">📲 Avisar no WhatsApp</a>`
+                : `<button class="btn-sm btn-primary" onclick="addPoint(${c.id})">+1 Lavagem</button>
+                   <a class="btn-sm btn-wpp" style="margin:0;line-height:1.2" href="${wppLink(c)}" target="_blank">Avisar no WhatsApp</a>`
+              }
+            </div>
+          </div>`;
+      }).join("");
+    }
+    render();
+  </script>
+</body>
+</html>
